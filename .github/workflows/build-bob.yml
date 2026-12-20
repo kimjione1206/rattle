@@ -33,12 +33,13 @@ jobs:
           mkdir -p bob/third_party && ln -s $GITHUB_WORKSPACE bob/third_party/rattle
       - name: Build Bob
         run: cd bob && bazel build //:bob && ls -l bazel-bin/bob && file bazel-bin/bob
-      - name: Render the teapot from Bob's examples and our mug
+      - name: Render the teapot from Bob's examples, our mug and a villa
         run: |
           mkdir pictures
           bob/bazel-bin/bob version
           bob/bazel-bin/bob eval --json --render pictures/teapot.png bob/examples/teapot.pipe
           bob/bazel-bin/bob eval --json --out pictures/mug.glb --render pictures/mug.png .github/rattle-ci/mug.pipe || echo "the mug script needs fixing"
+          bob/bazel-bin/bob eval --json --scene --out pictures/villa.glb --render pictures/villa.png .github/rattle-ci/villa.pipe || echo "the villa script needs fixing"
           ls -l pictures
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}

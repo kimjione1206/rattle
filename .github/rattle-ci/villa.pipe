@@ -1,0 +1,37 @@
+# A four-storey stone villa on a narrow street, seen from the pavement.
+# Ground floor is solid stacked stone; the three floors above each have a
+# band of windows behind a balcony with a metal railing, and each floor
+# steps back a little from the one below. Flat roof with a white parapet.
+smooth(30)
+
+_zs = [3.0, 5.8, 8.6]
+_yf = [-5.8, -5.5, -5.2]
+
+base = box(9, 11, 3.0, z0=0) | cut(box(0.6, 0.4, 0.5, at=(0.9, -5.5, 0), z0=1.6)) | mat("stone", color=(0.56, 0.43, 0.29), color2=(0.30, 0.23, 0.15), scale=6, bump=0.6)
+
+walls = [box(9, 5.5 - _yf[i], 2.8, at=(0, (5.5 + _yf[i]) / 2, 0), z0=_zs[i]) | cut(box(7.6, 0.6, 1.8, at=(0, _yf[i], 0), z0=_zs[i] + 0.75)) for i in range(3)] | mat("stone", color=(0.56, 0.43, 0.29), color2=(0.30, 0.23, 0.15), scale=6, bump=0.6)
+
+slabs = [box(8.4, 0.9, 0.5, at=(0, _yf[i] - 0.45, 0), z0=_zs[i] - 0.25) for i in range(3)] | mat("stone", color=(0.50, 0.38, 0.25), color2=(0.28, 0.21, 0.14), scale=6, bump=0.6)
+
+glass = [box(7.6, 0.04, 1.8, at=(0, _yf[i] + 0.28, 0), z0=_zs[i] + 0.75) for i in range(3)] | mat(color=(0.16, 0.22, 0.25), roughness=0.05, clearcoat=1.0)
+
+_m = box(0.08, 0.1, 1.8, z0=0)
+frames = [_m | move(-3.8, _yf[i] + 0.24, _zs[i] + 0.75) | add(_m, at=[(x, _yf[i] + 0.24, _zs[i] + 0.75) for x in [-1.9, 0, 1.9, 3.8]]) for i in range(3)] | mat(color=(0.92, 0.92, 0.9), roughness=0.4)
+
+_rail = box(8.2, 0.05, 0.05, z0=0)
+_bar = cyl(0.012, 0.95, segs=8, z0=0)
+rails = [_rail | move(0, _yf[i] - 0.85, _zs[i] + 1.25) | add(_rail, at=[(0, _yf[i] - 0.85, _zs[i] + 0.3)]) | add(_bar, at=[(-4.05 + j * 0.15, _yf[i] - 0.85, _zs[i] + 0.3) for j in range(55)]) for i in range(3)] | mat("aluminium", roughness=0.3)
+
+_ac = box(0.8, 0.3, 0.6, z0=0)
+acs = _ac | move(0.4, -6.25, 3.25) | add(_ac, at=[(-0.2, -5.95, 6.05)]) | mat(color=(0.93, 0.93, 0.91), roughness=0.5)
+fans = [cyl(0.22, 0.03, segs=32, axis=y, at=p) for p in [(0.4, -6.41, 3.55), (-0.2, -6.11, 6.35)]] | mat(color=(0.15, 0.15, 0.15), roughness=0.6)
+
+parapet = box(9.2, 10.9, 0.4, at=(0, 0.15, 0), z0=11.4) | cut(box(8.6, 10.3, 0.4, at=(0, 0.15, 0), z0=11.6)) | mat(color=(0.93, 0.92, 0.88), roughness=0.7)
+
+right_house = box(8, 11, 11, at=(9.3, 0.5, 0), z0=0) | mat(color=(0.86, 0.80, 0.70), roughness=0.85)
+left_house = box(8, 11, 10, at=(-9.3, 0.8, 0), z0=0) | mat("stone", color=(0.52, 0.42, 0.30), color2=(0.30, 0.24, 0.16), scale=6, bump=0.6)
+
+ground(color=(0.36, 0.36, 0.37), roughness=0.9)
+world(physical=1, sun=(-0.4, -0.8, 0.5))
+camera((-6, -17, 1.7), (0, 0, 6), fov=50)
+render(size=(960, 720), spp=64, bounces=6)
