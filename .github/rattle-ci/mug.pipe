@@ -1,0 +1,11 @@
+# A white ceramic mug: a cup with a looped handle, hollowed after the handle is joined.
+smooth(40)
+_outer = cyl(0.4, 1.0, segs=96, z0=0)
+_inner = cyl(0.35, 1.0, segs=96, z0=0.08)
+_handle = torus(0.2, 0.05, segs=48, rings=16, axis=y, at=(0.55, 0, 0.5))
+mug = _outer | add(_handle) | cut(_inner) | mat("ceramic", color=(0.95, 0.95, 0.93))
+
+light("area", at=(-2.5, -3, 4), look=(0, 0, 0.5), size=2, power=330, color=(1.0, 0.97, 0.92))
+light("area", at=(3, 1, 2), look=(0, 0, 0.5), size=2, power=49, color=(0.85, 0.9, 1.0))
+camera((2.2, -2.8, 1.8), (0.05, 0, 0.45), fov=34)
+render(size=(640, 480), spp=64)

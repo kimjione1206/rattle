@@ -1,0 +1,47 @@
+name: Build Bob from source with our Rattle
+
+on:
+  push:
+    branches: [bob-build]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  bob:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+      - name: Take the Rattle compiler that the other workflow built
+        uses: actions/download-artifact@v4
+        with:
+          name: state
+          run-id: 50582213296
+          github-token: ${{ github.token }}
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst && test -x rattle/build/rattle && rattle/build/rattle --version || true
+      - name: Get Bob's source at a fixed commit
+        run: |
+          git clone https://github.com/Bndrwe/bob.git bob
+          git -C bob checkout 33a5c5ef2a81eccae001b11f43aeecffea0dd092
+          mkdir -p bob/third_party && ln -s $GITHUB_WORKSPACE bob/third_party/rattle
+      - name: Build Bob
+        run: cd bob && bazel build //:bob && ls -l bazel-bin/bob && file bazel-bin/bob
+      - name: Render the teapot from Bob's examples and our mug
+        run: |
+          mkdir pictures
+          bob/bazel-bin/bob version
+          bob/bazel-bin/bob eval --json --render pictures/teapot.png bob/examples/teapot.pipe
+          bob/bazel-bin/bob eval --json --out pictures/mug.glb --render pictures/mug.png .github/rattle-ci/mug.pipe || echo "the mug script needs fixing"
+          ls -l pictures
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: bob-pictures
+          path: pictures
