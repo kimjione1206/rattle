@@ -1,0 +1,113 @@
+#![dialect(Rust)]
+
+// A PC inspection checklist: each line is one PC's measurements.
+// The program only flags readings outside the limits. A person makes the final call.
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Check {
+    CpuTemp,
+    RamErrors,
+    SsdSpeed,
+    FanSpeed,
+    Ports,
+}
+
+impl Check {
+    fn label(self) -> &'static str {
+        match self {
+            Check::CpuTemp => "CPU temp",
+            Check::RamErrors => "RAM errors",
+            Check::SsdSpeed => "SSD speed",
+            Check::FanSpeed => "Fan speed",
+            Check::Ports => "Ports",
+        }
+    }
+}
+
+struct Pc {
+    serial: String,
+    cpu_temp: u32,
+    ram_errors: u32,
+    ssd_mbps: u32,
+    fan_rpm: u32,
+    ports_ok: u32,
+    ports_total: u32,
+}
+
+impl Pc {
+    fn parse(line: &str) -> Option<Pc> {
+        let (serial, rest) = line.split_once(':')?;
+        let numbers: Vec<u32> = rest.split(',').filter_map(|s| s.trim().parse().ok()).collect();
+        if numbers.len() != 6 {
+            return None;
+        }
+        Some(Pc {
+            serial: serial.trim().to_owned(),
+            cpu_temp: numbers[0],
+            ram_errors: numbers[1],
+            ssd_mbps: numbers[2],
+            fan_rpm: numbers[3],
+            ports_ok: numbers[4],
+            ports_total: numbers[5],
+        })
+    }
+
+    fn flags(&self) -> Vec<Check> {
+        let mut flags = Vec::new();
+        if self.cpu_temp > 85 {
+            flags.push(Check::CpuTemp);
+        }
+        if self.ram_errors > 0 {
+            flags.push(Check::RamErrors);
+        }
+        if self.ssd_mbps < 2000 {
+            flags.push(Check::SsdSpeed);
+        }
+        if self.fan_rpm < 600 || self.fan_rpm > 2500 {
+            flags.push(Check::FanSpeed);
+        }
+        if self.ports_ok < self.ports_total {
+            flags.push(Check::Ports);
+        }
+        flags
+    }
+}
+
+// serial: cpu temp (C), ram errors, ssd speed (MB/s), fan (rpm), ports ok, ports total
+const DATA: &str = "PC-0101: 71, 0, 3450, 1180, 8, 8
+PC-0102: 92, 0, 3390, 1240, 8, 8
+PC-0103: 68, 3, 1650, 1100, 7, 8
+this line was cut off
+PC-0104: 74, 0, 3510, 450, 8, 8
+PC-0105: 66, 0, 3480, 1320, 6, 6";
+
+fn main() {
+    let pcs: Vec<Pc> = DATA.lines().filter_map(Pc::parse).collect();
+
+    println!("{:<9}{:>6}{:>5}{:>7}{:>6}{:>7}  Flags", "Serial", "Temp", "RAM", "SSD", "Fan", "Ports");
+    println!("{}", "-".repeat(48));
+    let mut to_review = Vec::new();
+    for pc in pcs.iter() {
+        let flags = pc.flags();
+        let ports = format!("{}/{}", pc.ports_ok, pc.ports_total);
+        println!(
+            "{:<9}{:>6}{:>5}{:>7}{:>6}{:>7}  {}",
+            pc.serial,
+            pc.cpu_temp,
+            pc.ram_errors,
+            pc.ssd_mbps,
+            pc.fan_rpm,
+            ports,
+            flags.len()
+        );
+        if !flags.is_empty() {
+            to_review.push((pc, flags));
+        }
+    }
+
+    println!("\nChecked {} PCs, {} need a person to look again:", pcs.len(), to_review.len());
+    for (pc, flags) in to_review.iter() {
+        let labels: Vec<&str> = flags.iter().map(|f| f.label()).collect();
+        println!("  {}: {}", pc.serial, labels.join(", "));
+    }
+}

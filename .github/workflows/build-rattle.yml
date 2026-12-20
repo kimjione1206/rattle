@@ -1,0 +1,369 @@
+name: Build Rattle and run programs
+
+on:
+  push:
+    branches: [ci-build]
+  workflow_dispatch:
+
+jobs:
+  chunk1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk2:
+    needs: chunk1
+    if: ${{ !cancelled() && needs.chunk1.result == 'success' && needs.chunk1.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk3:
+    needs: chunk2
+    if: ${{ !cancelled() && needs.chunk2.result == 'success' && needs.chunk2.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk4:
+    needs: chunk3
+    if: ${{ !cancelled() && needs.chunk3.result == 'success' && needs.chunk3.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk5:
+    needs: chunk4
+    if: ${{ !cancelled() && needs.chunk4.result == 'success' && needs.chunk4.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk6:
+    needs: chunk5
+    if: ${{ !cancelled() && needs.chunk5.result == 'success' && needs.chunk5.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk7:
+    needs: chunk6
+    if: ${{ !cancelled() && needs.chunk6.result == 'success' && needs.chunk6.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  chunk8:
+    needs: chunk7
+    if: ${{ !cancelled() && needs.chunk7.result == 'success' && needs.chunk7.outputs.finished != 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      finished: ${{ steps.build.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Build (stops itself after 5 hours, to hand over)
+        id: build
+        run: |
+          ( while sleep 600; do echo "[$(date -u +%H:%M)] $(free -m | awk '/Mem/ {print "memory used " $3 " MB"} /Swap/ {print "swap used " $3 " MB"}' | tr '\n' ' ') disk free $(df -h / | awk 'NR == 2 {print $4}')"; done ) &
+          trap "kill $! 2> /dev/null" EXIT
+          status=0
+          timeout -s TERM -k 2m 5h .github/rattle-ci/continue.sh || status=$?
+          sleep 5
+          if [ $status = 0 ]; then echo "finished=true" >> "$GITHUB_OUTPUT"; elif [ $status != 124 ] && [ $status != 137 ]; then echo "failed with status $status"; exit $status; else echo "time is up; the next chunk goes on"; fi
+          ls rattle/build/done
+      - name: Save the state for the next chunk
+        if: ${{ !cancelled() }}
+        run: tar -C rattle -I 'zstd -T0 -3' -cf state.tar.zst build && ls -lh state.tar.zst
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: state
+          path: state.tar.zst
+          overwrite: true
+          retention-days: 3
+          compression-level: 0
+
+  programs:
+    needs: [chunk1, chunk2, chunk3, chunk4, chunk5, chunk6, chunk7, chunk8]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Make room and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          nproc; free -h; df -h /
+      - name: Install the Rust toolchain antt asks for
+        run: |
+          rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+      - uses: actions/download-artifact@v4
+        with:
+          name: state
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst
+      - name: Compile and run the programs
+        run: |
+          test -x rattle/build/rattle || { echo "build/rattle is missing: the build did not finish in time"; exit 1; }
+          .github/rattle-ci/run_programs.sh

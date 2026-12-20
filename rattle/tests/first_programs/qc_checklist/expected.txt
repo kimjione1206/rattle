@@ -1,0 +1,12 @@
+Serial     Temp  RAM    SSD   Fan  Ports  Flags
+------------------------------------------------
+PC-0101      71    0   3450  1180    8/8  0
+PC-0102      92    0   3390  1240    8/8  1
+PC-0103      68    3   1650  1100    7/8  3
+PC-0104      74    0   3510   450    8/8  1
+PC-0105      66    0   3480  1320    6/6  0
+
+Checked 5 PCs, 3 need a person to look again:
+  PC-0102: CPU temp
+  PC-0103: RAM errors, SSD speed, Ports
+  PC-0104: Fan speed
