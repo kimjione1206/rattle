@@ -5,6 +5,10 @@ on:
     branches: [ci-build]
   workflow_dispatch:
 
+permissions:
+  actions: read
+  contents: read
+
 jobs:
   chunk1:
     runs-on: ubuntu-24.04
@@ -21,6 +25,15 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
+      - name: Pick up the stages the earlier run finished (run 50582213296)
+        uses: actions/download-artifact@v4
+        with:
+          name: state
+          run-id: 50582213296
+          github-token: ${{ github.token }}
+      - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst && ls rattle/build/done
       - name: Build (stops itself after 5 hours, to hand over)
         id: build
         run: |
@@ -60,6 +73,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -103,6 +118,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -146,6 +163,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -189,6 +208,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -232,6 +253,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -275,6 +298,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -318,6 +343,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
@@ -359,6 +386,8 @@ jobs:
       - name: Install the Rust toolchain antt asks for
         run: |
           rustup toolchain install nightly-2026-08-15 --profile minimal -c clippy,rustfmt -t x86_64-unknown-linux-musl
+          # Stage 2 builds with cargo --offline, so a fresh machine needs the crates in its cache first.
+          cd antt && cargo fetch --locked
       - uses: actions/download-artifact@v4
         with:
           name: state
