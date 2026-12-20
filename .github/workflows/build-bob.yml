@@ -23,7 +23,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: state
-          run-id: 50582213296
+          run-id: 50611338869
           github-token: ${{ github.token }}
       - run: tar -C rattle -I zstd -xf state.tar.zst && rm state.tar.zst && test -x rattle/build/rattle && rattle/build/rattle --version || true
       - name: Get Bob's source at a fixed commit
